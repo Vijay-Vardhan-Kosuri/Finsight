@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import json
 import os
 import re
+import ssl
 import subprocess
 import sys
 import time
@@ -203,13 +204,18 @@ def _run_git(args: List[str], env: Optional[dict] = None, check: bool = True) ->
     merged_env = os.environ.copy()
     if env:
         merged_env.update(env)
-    return subprocess.run(
+    res = subprocess.run(
         ["git", *args],
         text=True,
         capture_output=True,
         env=merged_env,
-        check=check,
+        check=False,
     )
+    if check and res.returncode != 0:
+        safe_cmd = " ".join(re.sub(r"x-access-token:[^@]+@", "x-access-token:***@", a) for a in args)
+        safe_err = re.sub(r"x-access-token:[^@]+@", "x-access-token:***@", res.stderr or res.stdout)
+        raise RuntimeError(f"git {safe_cmd} failed (exit {res.returncode}):\n{safe_err.strip()}")
+    return res
 
 
 def _detect_github_repo(explicit_repo: Optional[str]) -> str:
@@ -223,7 +229,20 @@ def _detect_github_repo(explicit_repo: Optional[str]) -> str:
     return match.group(1)
 
 
-def _gh_api(method: str, path: str, token: str, payload: Optional[dict] = None) -> dict:
+def _build_ssl_context(insecure: bool = False) -> ssl.SSLContext:
+    if insecure:
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        return ctx
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
+def _gh_api(method: str, path: str, token: str, payload: Optional[dict] = None, insecure: bool = False) -> dict:
     url = f"https://api.github.com{path}"
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = request.Request(url, data=data, method=method)
@@ -232,18 +251,27 @@ def _gh_api(method: str, path: str, token: str, payload: Optional[dict] = None) 
     req.add_header("X-GitHub-Api-Version", "2022-11-28")
     if data is not None:
         req.add_header("Content-Type", "application/json")
+    ctx = _build_ssl_context(insecure=insecure)
     try:
-        with request.urlopen(req, timeout=30) as resp:
+        with request.urlopen(req, timeout=30, context=ctx) as resp:
             raw = resp.read().decode("utf-8")
             return json.loads(raw) if raw else {}
     except error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"GitHub API {method} {path} failed ({exc.code}): {body}") from exc
+    except error.URLError as exc:
+        if isinstance(exc.reason, ssl.SSLCertVerificationError):
+            raise RuntimeError(
+                f"SSL certificate verification failed ({exc.reason}). "
+                "Your system clock may be out of sync with GitHub's TLS certificate. "
+                "Sync your system clock or re-run with --insecure."
+            ) from exc
+        raise
 
 
-def _create_or_get_pr(repo: str, token: str, pr: PRSpec, base: str) -> int:
+def _create_or_get_pr(repo: str, token: str, pr: PRSpec, base: str, insecure: bool = False) -> int:
     owner = repo.split("/")[0]
-    existing = _gh_api("GET", f"/repos/{repo}/pulls?state=open&head={owner}:{pr.branch_name}", token)
+    existing = _gh_api("GET", f"/repos/{repo}/pulls?state=open&head={owner}:{pr.branch_name}", token, insecure=insecure)
     if isinstance(existing, list) and existing:
         return int(existing[0]["number"])
 
@@ -257,11 +285,12 @@ def _create_or_get_pr(repo: str, token: str, pr: PRSpec, base: str) -> int:
             "base": base,
             "body": pr.pr_body,
         },
+        insecure=insecure,
     )
     return int(created["number"])
 
 
-def _merge_pr(repo: str, token: str, pr_number: int, commit_title: str, no_wait: bool) -> None:
+def _merge_pr(repo: str, token: str, pr_number: int, commit_title: str, no_wait: bool, insecure: bool = False) -> None:
     if not no_wait:
         time.sleep(5)
     _gh_api(
@@ -272,6 +301,7 @@ def _merge_pr(repo: str, token: str, pr_number: int, commit_title: str, no_wait:
             "commit_title": commit_title,
             "merge_method": "merge",
         },
+        insecure=insecure,
     )
 
 
@@ -288,6 +318,7 @@ def process_pr(
     allow_empty: bool,
     no_wait: bool,
     dry_run: bool,
+    insecure: bool = False,
 ) -> None:
     print(f"\n==> [{pr.owner.upper()}] {pr.pr_title} (branch: {pr.branch_name})")
     if dry_run:
@@ -317,15 +348,15 @@ def process_pr(
     _run_git(commit_args, env=git_env)
 
     if push:
-        if not token:
-            raise RuntimeError("GitHub PAT token environment variable is required when using --push")
+        if not token or token.startswith("<"):
+            raise RuntimeError("Valid GitHub PAT token environment variable is required when using --push")
         auth_remote = f"https://x-access-token:{token}@github.com/{repo}.git"
-        _run_git(["push", "-u", auth_remote, pr.branch_name, "--force-with-lease"])
+        _run_git(["push", "-u", auth_remote, pr.branch_name, "--force"])
 
-        pr_number = _create_or_get_pr(repo, token, pr, base)
+        pr_number = _create_or_get_pr(repo, token, pr, base, insecure=insecure)
         print(f"    Opened PR #{pr_number}: {pr.pr_title}")
         if merge:
-            _merge_pr(repo, token, pr_number, f"{pr.commit_message} (#{pr_number})", no_wait)
+            _merge_pr(repo, token, pr_number, f"{pr.commit_message} (#{pr_number})", no_wait, insecure=insecure)
             print(f"    Merged PR #{pr_number} into {base}")
 
     _run_git(["checkout", base])
@@ -350,6 +381,7 @@ def main(developer: str) -> int:
         sp.add_argument("--allow-empty", action="store_true", help="Allow empty commits")
         sp.add_argument("--no-wait", action="store_true", help="Merge immediately without waiting for checks")
         sp.add_argument("--dry-run", action="store_true", help="Print actions without modifying git or GitHub")
+        sp.add_argument("--insecure", action="store_true", help="Skip TLS certificate verification if system clock is skewed")
 
     args = parser.parse_args()
     assigned = [p for p in PR_CATALOG if p.owner == developer]
@@ -392,5 +424,6 @@ def main(developer: str) -> int:
             allow_empty=args.allow_empty,
             no_wait=args.no_wait,
             dry_run=args.dry_run,
+            insecure=args.insecure,
         )
     return 0
