@@ -2,9 +2,9 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import List, Literal, Optional
-from pydantic import BaseModel, Field
+from typing import Literal
 
+from pydantic import BaseModel, Field
 
 ASSET_TYPES = Literal[
     "stocks",
@@ -21,39 +21,39 @@ VALUATION_SOURCES = Literal["manual", "imported", "external_api"]
 
 class InvestmentCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=150)
-    symbol: Optional[str] = Field(default=None, max_length=30)
+    symbol: str | None = Field(default=None, max_length=30)
     asset_type: ASSET_TYPES
-    quantity: Decimal = Field(..., gt=Decimal("0"))
-    average_buy_price: Decimal = Field(..., gt=Decimal("0"))
-    current_unit_price: Optional[Decimal] = Field(default=None, gt=Decimal("0"))
+    quantity: Decimal = Field(..., gt=Decimal(0))
+    average_buy_price: Decimal = Field(..., gt=Decimal(0))
+    current_unit_price: Decimal | None = Field(default=None, gt=Decimal(0))
     currency: str = Field(default="USD", min_length=3, max_length=3)
     valuation_source: VALUATION_SOURCES = "manual"
-    account_id: Optional[str] = None
-    organization_id: Optional[str] = None
-    purchase_date: Optional[date] = None
-    maturity_date: Optional[date] = None
-    interest_rate: Optional[Decimal] = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
-    notes: Optional[str] = None
+    account_id: str | None = None
+    organization_id: str | None = None
+    purchase_date: date | None = None
+    maturity_date: date | None = None
+    interest_rate: Decimal | None = Field(default=None, ge=Decimal(0), le=Decimal(100))
+    notes: str | None = None
 
 
 class InvestmentUpdate(BaseModel):
-    name: Optional[str] = Field(default=None, min_length=1, max_length=150)
-    symbol: Optional[str] = Field(default=None, max_length=30)
-    current_unit_price: Optional[Decimal] = Field(default=None, gt=Decimal("0"))
-    valuation_source: Optional[VALUATION_SOURCES] = None
-    maturity_date: Optional[date] = None
-    interest_rate: Optional[Decimal] = Field(default=None, ge=Decimal("0"), le=Decimal("100"))
-    notes: Optional[str] = None
+    name: str | None = Field(default=None, min_length=1, max_length=150)
+    symbol: str | None = Field(default=None, max_length=30)
+    current_unit_price: Decimal | None = Field(default=None, gt=Decimal(0))
+    valuation_source: VALUATION_SOURCES | None = None
+    maturity_date: date | None = None
+    interest_rate: Decimal | None = Field(default=None, ge=Decimal(0), le=Decimal(100))
+    notes: str | None = None
 
 
 class InvestmentTradeRequest(BaseModel):
     action: Literal["buy", "sell", "dividend"]
-    quantity: Decimal = Field(..., gt=Decimal("0"))
-    unit_price: Decimal = Field(..., gt=Decimal("0"))
-    fees: Decimal = Field(default=Decimal("0.00"), ge=Decimal("0"))
+    quantity: Decimal = Field(..., gt=Decimal(0))
+    unit_price: Decimal = Field(..., gt=Decimal(0))
+    fees: Decimal = Field(default=Decimal("0.00"), ge=Decimal(0))
     transaction_date: date
     valuation_source: VALUATION_SOURCES = "manual"
-    notes: Optional[str] = None
+    notes: str | None = None
 
 
 class InvestmentTransactionResponse(BaseModel):
@@ -67,7 +67,7 @@ class InvestmentTransactionResponse(BaseModel):
     realized_pnl: Decimal
     transaction_date: date
     valuation_source: str
-    notes: Optional[str] = None
+    notes: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -76,9 +76,9 @@ class InvestmentTransactionResponse(BaseModel):
 class InvestmentResponse(BaseModel):
     id: str
     user_id: str
-    organization_id: Optional[str] = None
+    organization_id: str | None = None
     name: str
-    symbol: Optional[str] = None
+    symbol: str | None = None
     asset_type: str
     quantity: Decimal
     average_buy_price: Decimal
@@ -90,11 +90,11 @@ class InvestmentResponse(BaseModel):
     unrealized_return_pct: Decimal
     currency: str
     valuation_source: str
-    valuation_updated_at: Optional[datetime] = None
-    purchase_date: Optional[date] = None
-    maturity_date: Optional[date] = None
-    interest_rate: Optional[Decimal] = None
-    notes: Optional[str] = None
+    valuation_updated_at: datetime | None = None
+    purchase_date: date | None = None
+    maturity_date: date | None = None
+    interest_rate: Decimal | None = None
+    notes: str | None = None
     created_at: datetime
 
 
@@ -114,13 +114,13 @@ class PortfolioSummaryResponse(BaseModel):
     total_realized_gain: Decimal
     overall_return_pct: Decimal
     holdings_count: int
-    allocation: List[PortfolioAllocationItem]
+    allocation: list[PortfolioAllocationItem]
     valuation_sources_breakdown: dict[str, int]
 
 
 class BudgetCategoryInput(BaseModel):
     category_name: str = Field(..., min_length=1, max_length=80)
-    allocated_amount: Decimal = Field(..., gt=Decimal("0"))
+    allocated_amount: Decimal = Field(..., gt=Decimal(0))
     alert_threshold_pct: int = Field(default=80, ge=1, le=100)
 
 
@@ -129,21 +129,21 @@ class BudgetCreate(BaseModel):
     period_type: Literal["monthly", "annual", "custom"] = "monthly"
     start_date: date
     end_date: date
-    total_limit: Decimal = Field(..., gt=Decimal("0"))
+    total_limit: Decimal = Field(..., gt=Decimal(0))
     alert_threshold_pct: int = Field(default=80, ge=1, le=100)
     currency: str = Field(default="USD", min_length=3, max_length=3)
-    organization_id: Optional[str] = None
-    notes: Optional[str] = None
-    categories: List[BudgetCategoryInput] = []
+    organization_id: str | None = None
+    notes: str | None = None
+    categories: list[BudgetCategoryInput] = []
 
 
 class BudgetUpdate(BaseModel):
-    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
-    total_limit: Optional[Decimal] = Field(default=None, gt=Decimal("0"))
-    alert_threshold_pct: Optional[int] = Field(default=None, ge=1, le=100)
-    is_active: Optional[bool] = None
-    notes: Optional[str] = None
-    categories: Optional[List[BudgetCategoryInput]] = None
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    total_limit: Decimal | None = Field(default=None, gt=Decimal(0))
+    alert_threshold_pct: int | None = Field(default=None, ge=1, le=100)
+    is_active: bool | None = None
+    notes: str | None = None
+    categories: list[BudgetCategoryInput] | None = None
 
 
 class BudgetCategoryStatus(BaseModel):
@@ -171,8 +171,8 @@ class BudgetStatusResponse(BaseModel):
     alert_triggered: bool
     currency: str
     is_active: bool
-    notes: Optional[str] = None
-    categories: List[BudgetCategoryStatus] = []
+    notes: str | None = None
+    categories: list[BudgetCategoryStatus] = []
     created_at: datetime
 
 
@@ -186,28 +186,28 @@ class FinancialGoalCreate(BaseModel):
         "general_savings",
         "retirement",
     ] = "general_savings"
-    target_amount: Decimal = Field(..., gt=Decimal("0"))
-    current_amount: Decimal = Field(default=Decimal("0.00"), ge=Decimal("0"))
+    target_amount: Decimal = Field(..., gt=Decimal(0))
+    current_amount: Decimal = Field(default=Decimal("0.00"), ge=Decimal(0))
     currency: str = Field(default="USD", min_length=3, max_length=3)
     target_date: date
     priority: Literal["low", "medium", "high"] = "medium"
-    organization_id: Optional[str] = None
-    notes: Optional[str] = None
+    organization_id: str | None = None
+    notes: str | None = None
 
 
 class FinancialGoalUpdate(BaseModel):
-    name: Optional[str] = Field(default=None, min_length=1, max_length=150)
-    target_amount: Optional[Decimal] = Field(default=None, gt=Decimal("0"))
-    target_date: Optional[date] = None
-    status: Optional[Literal["active", "completed", "paused", "cancelled"]] = None
-    priority: Optional[Literal["low", "medium", "high"]] = None
-    notes: Optional[str] = None
+    name: str | None = Field(default=None, min_length=1, max_length=150)
+    target_amount: Decimal | None = Field(default=None, gt=Decimal(0))
+    target_date: date | None = None
+    status: Literal["active", "completed", "paused", "cancelled"] | None = None
+    priority: Literal["low", "medium", "high"] | None = None
+    notes: str | None = None
 
 
 class GoalContributionCreate(BaseModel):
-    amount: Decimal = Field(..., gt=Decimal("0"))
+    amount: Decimal = Field(..., gt=Decimal(0))
     contribution_date: date
-    notes: Optional[str] = None
+    notes: str | None = None
 
 
 class GoalContributionResponse(BaseModel):
@@ -215,7 +215,7 @@ class GoalContributionResponse(BaseModel):
     goal_id: str
     amount: Decimal
     contribution_date: date
-    notes: Optional[str] = None
+    notes: str | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -235,5 +235,5 @@ class FinancialGoalResponse(BaseModel):
     target_date: date
     status: str
     priority: str
-    notes: Optional[str] = None
+    notes: str | None = None
     created_at: datetime

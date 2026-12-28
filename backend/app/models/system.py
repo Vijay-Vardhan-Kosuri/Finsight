@@ -1,7 +1,7 @@
 """System models: Reports, Notifications, Audit Logs, and System Settings."""
 
 from datetime import date, datetime
-from typing import Optional
+
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -20,7 +20,7 @@ class Report(Base, UUIDMixin, TimestampMixin):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    organization_id: Mapped[Optional[str]] = mapped_column(
+    organization_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True
     )
     title: Mapped[str] = mapped_column(String(180), nullable=False)
@@ -57,8 +57,8 @@ class Notification(Base, UUIDMixin, TimestampMixin):
         String(20), default="info", nullable=False
     )  # info, warning, critical, success
     is_read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    read_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
-    action_url: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    action_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     user: Mapped["User"] = relationship("User", back_populates="notifications")
 
@@ -72,16 +72,16 @@ class AuditLog(Base, UUIDMixin, TimestampMixin):
         Index("ix_audit_logs_resource", "resource_type", "resource_id"),
     )
 
-    actor_user_id: Mapped[Optional[str]] = mapped_column(
+    actor_user_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    actor_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    actor_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     action: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
     resource_type: Mapped[str] = mapped_column(String(80), nullable=False)
-    resource_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    resource_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="success", nullable=False)
-    ip_address: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
-    details: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    details: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class SystemSetting(Base, UUIDMixin, TimestampMixin):
@@ -91,5 +91,5 @@ class SystemSetting(Base, UUIDMixin, TimestampMixin):
 
     key: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
     value: Mapped[str] = mapped_column(Text, nullable=False)
-    description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_public: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

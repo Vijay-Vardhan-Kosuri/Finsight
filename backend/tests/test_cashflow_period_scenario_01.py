@@ -1,6 +1,7 @@
 """Cash-flow and dashboard accuracy scenario #01."""
 
 from fastapi.testclient import TestClient
+
 from app.models.auth import User
 from tests.conftest import get_auth_headers
 

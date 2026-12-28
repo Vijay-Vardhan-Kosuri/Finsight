@@ -1,8 +1,8 @@
 """Authentication, session management, and password lifecycle service."""
 
-from datetime import datetime, timedelta, timezone
-from typing import List, Optional, Tuple
 import uuid
+from datetime import UTC, datetime, timedelta
+
 import jwt
 from sqlalchemy.orm import Session
 
@@ -61,8 +61,8 @@ def build_user_response(db: Session, user: User) -> UserResponse:
 def register_user(
     db: Session,
     payload: UserRegisterRequest,
-    ip_address: Optional[str] = None,
-) -> Tuple[User, str]:
+    ip_address: str | None = None,
+) -> tuple[User, str]:
     """Register a new standard user and issue an email verification token."""
     normalized_email = payload.email.lower().strip()
     existing = db.query(User).filter(User.email == normalized_email).first()
@@ -105,9 +105,9 @@ def register_user(
 def _issue_session_tokens(
     db: Session,
     user: User,
-    user_agent: Optional[str] = None,
-    ip_address: Optional[str] = None,
-    session_id: Optional[str] = None,
+    user_agent: str | None = None,
+    ip_address: str | None = None,
+    session_id: str | None = None,
 ) -> AuthTokenResponse:
     """Create access & refresh tokens and persist refresh token record."""
     sid = session_id or str(uuid.uuid4())
@@ -124,7 +124,7 @@ def _issue_session_tokens(
         session_id=sid,
         user_agent=(user_agent or "")[:255] or None,
         ip_address=ip_address,
-        expires_at=datetime.now(timezone.utc) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
+        expires_at=datetime.now(UTC) + timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
     )
     db.add(rt_record)
     db.commit()
@@ -155,8 +155,8 @@ def login_user(
     db: Session,
     email: str,
     password: str,
-    user_agent: Optional[str] = None,
-    ip_address: Optional[str] = None,
+    user_agent: str | None = None,
+    ip_address: str | None = None,
 ) -> AuthTokenResponse:
     """Authenticate user credentials and issue JWT session tokens."""
     normalized_email = email.lower().strip()
@@ -181,7 +181,7 @@ def login_user(
     if not user.is_active:
         raise AuthenticationError("Account is deactivated. Please contact an administrator.")
 
-    user.last_login_at = datetime.now(timezone.utc)
+    user.last_login_at = datetime.now(UTC)
     db.commit()
     db.refresh(user)
 
@@ -200,8 +200,8 @@ def login_user(
 def rotate_refresh_token(
     db: Session,
     raw_refresh_token: str,
-    user_agent: Optional[str] = None,
-    ip_address: Optional[str] = None,
+    user_agent: str | None = None,
+    ip_address: str | None = None,
 ) -> AuthTokenResponse:
     """Validate and rotate refresh token, revoking the previous token."""
     try:
@@ -222,14 +222,14 @@ def rotate_refresh_token(
             RefreshToken.user_id == stored.user_id,
             RefreshToken.session_id == stored.session_id,
             RefreshToken.is_revoked.is_(False),
-        ).update({"is_revoked": True, "revoked_at": datetime.now(timezone.utc)})
+        ).update({"is_revoked": True, "revoked_at": datetime.now(UTC)})
         db.commit()
         raise AuthenticationError("Refresh token has already been used or revoked")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expires_at = stored.expires_at
     if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
+        expires_at = expires_at.replace(tzinfo=UTC)
     if expires_at < now:
         raise AuthenticationError("Refresh token has expired")
 
@@ -253,12 +253,12 @@ def rotate_refresh_token(
 def logout_user(
     db: Session,
     user: User,
-    raw_refresh_token: Optional[str] = None,
+    raw_refresh_token: str | None = None,
     all_sessions: bool = False,
-    ip_address: Optional[str] = None,
+    ip_address: str | None = None,
 ) -> int:
     """Revoke current session refresh token or all active sessions for the user."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     revoked_count = 0
     if all_sessions:
         revoked_count = (
@@ -289,14 +289,14 @@ def logout_user(
     return revoked_count
 
 
-def initiate_forgot_password(db: Session, email: str) -> Optional[str]:
+def initiate_forgot_password(db: Session, email: str) -> str | None:
     """Generate a password reset token for an existing user."""
     user = db.query(User).filter(User.email == email.lower().strip(), User.is_deleted.is_(False)).first()
     if not user:
         return None
     raw_token = generate_secure_token(32)
     user.reset_token = hash_token(raw_token)
-    user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
+    user.reset_token_expires_at = datetime.now(UTC) + timedelta(hours=1)
     db.commit()
     record_audit_log(
         db,
@@ -317,8 +317,8 @@ def reset_password(db: Session, raw_token: str, new_password: str) -> User:
 
     expires_at = user.reset_token_expires_at
     if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
-    if expires_at < datetime.now(timezone.utc):
+        expires_at = expires_at.replace(tzinfo=UTC)
+    if expires_at < datetime.now(UTC):
         raise ValidationError("Password reset token has expired")
 
     user.hashed_password = hash_password(new_password)
@@ -326,7 +326,7 @@ def reset_password(db: Session, raw_token: str, new_password: str) -> User:
     user.reset_token_expires_at = None
     db.query(RefreshToken).filter(
         RefreshToken.user_id == user.id, RefreshToken.is_revoked.is_(False)
-    ).update({"is_revoked": True, "revoked_at": datetime.now(timezone.utc)})
+    ).update({"is_revoked": True, "revoked_at": datetime.now(UTC)})
     db.commit()
     db.refresh(user)
     record_audit_log(
@@ -384,7 +384,7 @@ def update_profile(db: Session, user: User, payload: ProfileUpdateRequest) -> Us
     return user
 
 
-def list_user_sessions(db: Session, user: User) -> List[RefreshToken]:
+def list_user_sessions(db: Session, user: User) -> list[RefreshToken]:
     """Return active and recent sessions for the user."""
     return (
         db.query(RefreshToken)
@@ -405,7 +405,7 @@ def revoke_session(db: Session, user: User, session_record_id: str) -> None:
     if not session_obj:
         raise NotFoundError("Session", session_record_id)
     session_obj.is_revoked = True
-    session_obj.revoked_at = datetime.now(timezone.utc)
+    session_obj.revoked_at = datetime.now(UTC)
     db.commit()
 
 
@@ -414,7 +414,7 @@ def deactivate_own_account(db: Session, user: User) -> None:
     user.is_active = False
     db.query(RefreshToken).filter(
         RefreshToken.user_id == user.id, RefreshToken.is_revoked.is_(False)
-    ).update({"is_revoked": True, "revoked_at": datetime.now(timezone.utc)})
+    ).update({"is_revoked": True, "revoked_at": datetime.now(UTC)})
     db.commit()
     record_audit_log(
         db,

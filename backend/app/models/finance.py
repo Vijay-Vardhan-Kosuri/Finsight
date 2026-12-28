@@ -2,7 +2,8 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import List, Optional
+from typing import Optional
+
 from sqlalchemy import (
     Boolean,
     Date,
@@ -31,14 +32,14 @@ class FinancialAccount(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    organization_id: Mapped[Optional[str]] = mapped_column(
+    organization_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True, index=True
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     account_type: Mapped[str] = mapped_column(
         String(40), nullable=False, default="checking"
     )  # checking, savings, credit_card, cash, investment, business
-    institution_name: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    institution_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
     initial_balance: Mapped[Decimal] = mapped_column(
         Numeric(18, 4), default=Decimal("0.0000"), nullable=False
@@ -52,7 +53,7 @@ class FinancialAccount(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
     organization: Mapped[Optional["Organization"]] = relationship(
         "Organization", back_populates="financial_accounts"
     )
-    transactions: Mapped[List["Transaction"]] = relationship(
+    transactions: Mapped[list["Transaction"]] = relationship(
         "Transaction", back_populates="account"
     )
 
@@ -65,12 +66,12 @@ class ExpenseCategory(Base, UUIDMixin, TimestampMixin):
         UniqueConstraint("user_id", "name", name="uq_expense_category_user_name"),
     )
 
-    user_id: Mapped[Optional[str]] = mapped_column(
+    user_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     slug: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
-    description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
     color: Mapped[str] = mapped_column(String(20), default="#64748b", nullable=False)
     icon: Mapped[str] = mapped_column(String(40), default="tag", nullable=False)
     is_system: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -84,12 +85,12 @@ class IncomeCategory(Base, UUIDMixin, TimestampMixin):
         UniqueConstraint("user_id", "name", name="uq_income_category_user_name"),
     )
 
-    user_id: Mapped[Optional[str]] = mapped_column(
+    user_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
     )
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     slug: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
-    description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
     color: Mapped[str] = mapped_column(String(20), default="#10b981", nullable=False)
     icon: Mapped[str] = mapped_column(String(40), default="wallet", nullable=False)
     is_system: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -108,19 +109,19 @@ class Transaction(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    organization_id: Mapped[Optional[str]] = mapped_column(
+    organization_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    account_id: Mapped[Optional[str]] = mapped_column(
+    account_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("financial_accounts.id", ondelete="SET NULL"), nullable=True, index=True
     )
     transaction_type: Mapped[str] = mapped_column(
         String(20), nullable=False, index=True
     )  # expense, income, transfer
-    expense_category_id: Mapped[Optional[str]] = mapped_column(
+    expense_category_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("expense_categories.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    income_category_id: Mapped[Optional[str]] = mapped_column(
+    income_category_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("income_categories.id", ondelete="SET NULL"), nullable=True, index=True
     )
     category_name: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
@@ -131,15 +132,15 @@ class Transaction(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
     payment_method: Mapped[str] = mapped_column(
         String(40), default="bank_transfer", nullable=False
     )  # cash, debit_card, credit_card, bank_transfer, upi, check, other
-    merchant_or_source: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    attachment_path: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
-    attachment_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    merchant_or_source: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    attachment_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    attachment_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     is_recurring: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    recurring_id: Mapped[Optional[str]] = mapped_column(
+    recurring_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("recurring_transactions.id", ondelete="SET NULL"), nullable=True
     )
-    tags: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    tags: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     account: Mapped[Optional["FinancialAccount"]] = relationship(
         "FinancialAccount", back_populates="transactions"
@@ -159,10 +160,10 @@ class RecurringTransaction(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    organization_id: Mapped[Optional[str]] = mapped_column(
+    organization_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True
     )
-    account_id: Mapped[Optional[str]] = mapped_column(
+    account_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("financial_accounts.id", ondelete="SET NULL"), nullable=True
     )
     transaction_type: Mapped[str] = mapped_column(String(20), nullable=False)
@@ -175,8 +176,8 @@ class RecurringTransaction(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
         String(20), nullable=False, default="monthly"
     )  # daily, weekly, biweekly, monthly, quarterly, yearly
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
-    end_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     next_run_date: Mapped[date] = mapped_column(Date, nullable=False)
-    last_run_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_run_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)

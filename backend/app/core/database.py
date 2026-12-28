@@ -1,6 +1,7 @@
 """Database engine, session management, and SQLAlchemy declarative base."""
 
-from typing import Generator
+from collections.abc import Generator
+
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -41,7 +42,6 @@ SessionLocal = sessionmaker(
 
 class Base(DeclarativeBase):
     """Base class for all SQLAlchemy ORM models."""
-    pass
 
 
 def get_db() -> Generator[Session, None, None]:

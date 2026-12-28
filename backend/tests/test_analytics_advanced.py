@@ -1,6 +1,7 @@
 """Tests for Pandas forecasting, anomaly detection, and financial health ratios."""
 
 from fastapi.testclient import TestClient
+
 from app.models.auth import User
 from tests.conftest import get_auth_headers
 

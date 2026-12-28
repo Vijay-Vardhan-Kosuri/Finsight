@@ -1,9 +1,8 @@
 """Time-series cash-flow and savings forecasting using Pandas and NumPy."""
 
-from datetime import date
-from typing import Any, Dict, List
+from typing import Any
+
 import numpy as np
-import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.analytics.engine import _load_transactions_df
@@ -15,7 +14,7 @@ def forecast_cash_flow(
     user: User,
     months_ahead: int = 3,
     organization_id: str | None = None,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Project monthly inflows, outflows, and net savings using linear trend regression."""
     months_ahead = max(1, min(months_ahead, 24))
     df = _load_transactions_df(db, user, organization_id=organization_id)
@@ -50,7 +49,7 @@ def forecast_cash_flow(
         exp_slope, exp_intercept = 0.0, float(exp_y[0])
 
     last_period = pivot.index[-1]
-    projections: List[Dict[str, Any]] = []
+    projections: list[dict[str, Any]] = []
     for step in range(1, months_ahead + 1):
         idx = n - 1 + step
         proj_inc = max(0.0, round(float(inc_slope * idx + inc_intercept), 2))

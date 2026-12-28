@@ -1,8 +1,7 @@
 """Expense anomaly and outlier detection using Pandas z-score and IQR methods."""
 
-from typing import Any, Dict, List
-import numpy as np
-import pandas as pd
+from typing import Any
+
 from sqlalchemy.orm import Session
 
 from app.analytics.engine import _load_transactions_df
@@ -14,7 +13,7 @@ def detect_expense_anomalies(
     user: User,
     z_threshold: float = 2.0,
     organization_id: str | None = None,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Identify statistically unusual expense transactions per category."""
     df = _load_transactions_df(db, user, organization_id=organization_id)
     if df.empty:

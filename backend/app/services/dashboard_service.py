@@ -1,12 +1,15 @@
 """Dashboard aggregation service backed by real PostgreSQL/SQLite database records."""
 
 from datetime import date
-from decimal import Decimal
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.analytics.engine import compute_cash_flow_analytics, compute_comprehensive_analytics
+from app.analytics.engine import (
+    compute_cash_flow_analytics,
+    compute_comprehensive_analytics,
+)
 from app.models.auth import User
 from app.models.finance import FinancialAccount, Transaction
 from app.models.investment import Investment
@@ -17,12 +20,12 @@ def get_dashboard_summary(
     db: Session,
     user: User,
     *,
-    start_date: Optional[date] = None,
-    end_date: Optional[date] = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
     view: str = "monthly",
-    currency: Optional[str] = None,
-    organization_id: Optional[str] = None,
-) -> Dict[str, Any]:
+    currency: str | None = None,
+    organization_id: str | None = None,
+) -> dict[str, Any]:
     """Calculate all dashboard KPIs, charts, recent transactions, and goal progress from DB."""
     tx_base = db.query(Transaction).filter(Transaction.is_deleted.is_(False))
     acct_base = db.query(FinancialAccount).filter(FinancialAccount.is_deleted.is_(False))
@@ -90,7 +93,7 @@ def get_dashboard_summary(
         .limit(8)
         .all()
     )
-    recent_serialized: List[Dict[str, Any]] = [
+    recent_serialized: list[dict[str, Any]] = [
         {
             "id": t.id,
             "title": t.title,

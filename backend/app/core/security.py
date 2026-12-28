@@ -1,9 +1,10 @@
 """Cryptographic utilities for password hashing, JWT tokens, and secure random tokens."""
 
-from datetime import datetime, timedelta, timezone
 import hashlib
 import secrets
-from typing import Any, Dict, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
 import bcrypt
 import jwt
 
@@ -44,13 +45,13 @@ def hash_token(raw_token: str) -> str:
 
 def create_access_token(
     subject: str,
-    additional_claims: Optional[Dict[str, Any]] = None,
-    expires_delta: Optional[timedelta] = None,
+    additional_claims: dict[str, Any] | None = None,
+    expires_delta: timedelta | None = None,
 ) -> str:
     """Create a signed JWT access token."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expire = now + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
-    payload: Dict[str, Any] = {
+    payload: dict[str, Any] = {
         "sub": subject,
         "type": "access",
         "iat": int(now.timestamp()),
@@ -64,13 +65,13 @@ def create_access_token(
 
 def create_refresh_token(
     subject: str,
-    session_id: Optional[str] = None,
-    expires_delta: Optional[timedelta] = None,
+    session_id: str | None = None,
+    expires_delta: timedelta | None = None,
 ) -> str:
     """Create a signed JWT refresh token."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expire = now + (expires_delta or timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS))
-    payload: Dict[str, Any] = {
+    payload: dict[str, Any] = {
         "sub": subject,
         "type": "refresh",
         "iat": int(now.timestamp()),
@@ -82,7 +83,7 @@ def create_refresh_token(
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
-def decode_token(token: str, expected_type: Optional[str] = None) -> Dict[str, Any]:
+def decode_token(token: str, expected_type: str | None = None) -> dict[str, Any]:
     """Decode and validate a JWT token, optionally enforcing token type."""
     payload = jwt.decode(
         token,

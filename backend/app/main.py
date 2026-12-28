@@ -1,16 +1,17 @@
 """FinSight FastAPI Application Entrypoint."""
 
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+import app.models
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.database import Base, SessionLocal, engine
 from app.core.exceptions import register_exception_handlers
 from app.core.logging_config import logger
 from app.core.rate_limit import RateLimitMiddleware
-import app.models  # noqa: F401
 from app.seeds.bootstrap import bootstrap_system
 
 settings = get_settings()

@@ -2,8 +2,8 @@
 
 import os
 import sys
+from collections.abc import Generator
 from pathlib import Path
-from typing import Dict, Generator
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,28 +15,33 @@ BACKEND_ROOT = Path(__file__).resolve().parents[1]
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from app.core.database import Base, get_db  # noqa: E402
-from app.core.rbac import (  # noqa: E402
+from app.core.database import Base, get_db
+from app.core.rbac import (
     ROLE_ADMIN,
     ROLE_ANALYST,
     ROLE_FINANCIAL_MANAGER,
     ROLE_STANDARD_USER,
     ROLE_SUPER_ADMIN,
 )
-from app.core.security import hash_password  # noqa: E402
-from app.main import app  # noqa: E402
-from app.models.auth import Role, User, UserRole  # noqa: E402
-from app.seeds.bootstrap import bootstrap_system  # noqa: E402
+from app.core.security import hash_password
+from app.main import app
+from app.models.auth import Role, User, UserRole
+from app.seeds.bootstrap import bootstrap_system
 
-TEST_DB_URL = "sqlite:///./test_finsight.db"
-test_engine = create_engine(TEST_DB_URL, connect_args={"check_same_thread": False})
+TEST_DB_URL = os.environ.get("DATABASE_URL", "sqlite:///./test_finsight.db")
+IS_SQLITE = TEST_DB_URL.startswith("sqlite")
+test_engine = create_engine(
+    TEST_DB_URL,
+    connect_args={"check_same_thread": False} if IS_SQLITE else {},
+)
 
 
-@event.listens_for(test_engine, "connect")
-def _set_sqlite_pragma(dbapi_connection, _connection_record):
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
+if IS_SQLITE:
+    @event.listens_for(test_engine, "connect")
+    def _set_sqlite_pragma(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
@@ -96,7 +101,7 @@ def create_user_with_role(
     return user
 
 
-def get_auth_headers(client: TestClient, email: str, password: str = "TestPass123!") -> Dict[str, str]:
+def get_auth_headers(client: TestClient, email: str, password: str = "TestPass123!") -> dict[str, str]:
     """Log in via /api/v1/auth/login and return Authorization header dict."""
     resp = client.post("/api/v1/auth/login", json={"email": email, "password": password})
     assert resp.status_code == 200, resp.text

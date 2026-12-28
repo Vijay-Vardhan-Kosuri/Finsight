@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Dict
+
 from sqlalchemy.orm import Session
 
 from app.models.auth import User
@@ -16,7 +16,7 @@ from app.schemas.investments_planning import (
 from app.services import finance_service, investment_service, planning_service
 
 
-def seed_demo_data_for_user(db: Session, user: User) -> Dict[str, int]:
+def seed_demo_data_for_user(db: Session, user: User) -> dict[str, int]:
     """Populate realistic sample accounts, transactions, investments, budgets, and goals."""
     today = date.today()
     month_start = date(today.year, today.month, 1)
@@ -33,7 +33,7 @@ def seed_demo_data_for_user(db: Session, user: User) -> Dict[str, int]:
             initial_balance=Decimal("8500.00"),
         ),
     )
-    savings = finance_service.create_account(
+    finance_service.create_account(
         db,
         user,
         FinancialAccountCreate(
@@ -80,7 +80,7 @@ def seed_demo_data_for_user(db: Session, user: User) -> Dict[str, int]:
             name="S&P 500 Index ETF (Demo)",
             symbol="SPY",
             asset_type="etfs",
-            quantity=Decimal("25"),
+            quantity=Decimal(25),
             average_buy_price=Decimal("440.00"),
             current_unit_price=Decimal("485.00"),
             currency=user.preferred_currency,
@@ -94,7 +94,7 @@ def seed_demo_data_for_user(db: Session, user: User) -> Dict[str, int]:
             name="Treasury Bond Fund (Demo)",
             symbol="BND",
             asset_type="bonds",
-            quantity=Decimal("50"),
+            quantity=Decimal(50),
             average_buy_price=Decimal("72.00"),
             current_unit_price=Decimal("74.50"),
             currency=user.preferred_currency,

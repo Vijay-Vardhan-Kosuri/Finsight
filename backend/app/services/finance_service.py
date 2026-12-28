@@ -1,13 +1,13 @@
 """Service layer for financial accounts, categories, transactions, recurring rules, and organizations."""
 
 import csv
-from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal, InvalidOperation
 import io
 import os
 import re
-from typing import List, Optional, Tuple
 import uuid
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal, InvalidOperation
+
 from fastapi import UploadFile
 from sqlalchemy import asc, desc
 from sqlalchemy.orm import Session
@@ -45,20 +45,20 @@ def _slugify(value: str) -> str:
     return slug or f"item-{uuid.uuid4().hex[:6]}"
 
 
-def _apply_account_delta(db: Session, account_id: Optional[str], tx_type: str, amount: Decimal, reverse: bool = False) -> None:
+def _apply_account_delta(db: Session, account_id: str | None, tx_type: str, amount: Decimal, reverse: bool = False) -> None:
     """Atomically adjust account current_balance for income/expense changes."""
     if not account_id:
         return
     account = db.query(FinancialAccount).filter(FinancialAccount.id == account_id).first()
     if not account:
         return
-    sign = Decimal("1") if tx_type == "income" else Decimal("-1")
+    sign = Decimal(1) if tx_type == "income" else Decimal(-1)
     if reverse:
-        sign *= Decimal("-1")
-    account.current_balance = (account.current_balance or Decimal("0")) + (sign * amount)
+        sign *= Decimal(-1)
+    account.current_balance = (account.current_balance or Decimal(0)) + (sign * amount)
 
 
-def list_accounts(db: Session, user: User, organization_id: Optional[str] = None) -> List[FinancialAccount]:
+def list_accounts(db: Session, user: User, organization_id: str | None = None) -> list[FinancialAccount]:
     """List financial accounts owned by user or belonging to specified organization."""
     query = db.query(FinancialAccount).filter(FinancialAccount.is_deleted.is_(False))
     if organization_id:
@@ -124,7 +124,7 @@ def delete_account(db: Session, user: User, account_id: str) -> None:
         raise NotFoundError("Financial account", account_id)
     verify_resource_access(db, user, account.user_id, account.organization_id, require_write=True)
     account.is_deleted = True
-    account.deleted_at = datetime.now(timezone.utc)
+    account.deleted_at = datetime.now(UTC)
     account.is_active = False
     db.commit()
 
@@ -241,21 +241,21 @@ def list_transactions(
     db: Session,
     user: User,
     *,
-    transaction_type: Optional[str] = None,
-    category: Optional[str] = None,
-    payment_method: Optional[str] = None,
-    account_id: Optional[str] = None,
-    organization_id: Optional[str] = None,
-    search: Optional[str] = None,
-    start_date: Optional[date] = None,
-    end_date: Optional[date] = None,
-    min_amount: Optional[Decimal] = None,
-    max_amount: Optional[Decimal] = None,
+    transaction_type: str | None = None,
+    category: str | None = None,
+    payment_method: str | None = None,
+    account_id: str | None = None,
+    organization_id: str | None = None,
+    search: str | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    min_amount: Decimal | None = None,
+    max_amount: Decimal | None = None,
     sort_by: str = "transaction_date",
     sort_order: str = "desc",
     page: int = 1,
     page_size: int = 20,
-) -> Tuple[List[Transaction], int]:
+) -> tuple[list[Transaction], int]:
     """Filter, search, sort, and paginate transactions."""
     query = db.query(Transaction).filter(Transaction.is_deleted.is_(False))
     if organization_id:
@@ -381,7 +381,7 @@ def delete_transaction(db: Session, user: User, transaction_id: str) -> None:
         _apply_account_delta(db, tx.account_id, tx.transaction_type, tx.amount, reverse=True)
 
     tx.is_deleted = True
-    tx.deleted_at = datetime.now(timezone.utc)
+    tx.deleted_at = datetime.now(UTC)
     db.commit()
     record_audit_log(
         db, actor_user=user, action="transaction.delete", resource_type="transaction", resource_id=tx.id
@@ -421,13 +421,13 @@ async def save_transaction_attachment(
 
 
 def bulk_import_transactions_csv(
-    db: Session, user: User, csv_content: str, account_id: Optional[str] = None
+    db: Session, user: User, csv_content: str, account_id: str | None = None
 ) -> BulkImportResult:
     """Parse CSV rows and import valid transactions into the database."""
     reader = csv.DictReader(io.StringIO(csv_content))
     imported = 0
     skipped = 0
-    errors: List[str] = []
+    errors: list[str] = []
 
     for idx, row in enumerate(reader, start=2):
         try:
@@ -459,7 +459,7 @@ def bulk_import_transactions_csv(
             imported += 1
         except (ValueError, InvalidOperation, Exception) as exc:
             skipped += 1
-            errors.append(f"Row {idx}: {str(exc)}")
+            errors.append(f"Row {idx}: {exc!s}")
 
     return BulkImportResult(imported_count=imported, skipped_count=skipped, errors=errors[:25])
 
@@ -540,7 +540,7 @@ def execute_recurring_rule(db: Session, user: User, rule_id: str) -> Transaction
             is_recurring=True,
         ),
     )
-    rule.last_run_at = datetime.now(timezone.utc)
+    rule.last_run_at = datetime.now(UTC)
     rule.next_run_date = _advance_date(rule.next_run_date, rule.frequency)
     if rule.end_date and rule.next_run_date > rule.end_date:
         rule.is_active = False

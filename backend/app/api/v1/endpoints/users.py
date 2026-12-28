@@ -1,6 +1,6 @@
 """Admin & Super Admin endpoints for users, RBAC roles, permissions, audit logs, and settings."""
 
-from typing import Optional
+
 from fastapi import APIRouter, Depends, Query, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -25,12 +25,12 @@ router = APIRouter(tags=["Users & RBAC"])
 
 class SettingUpdateRequest(BaseModel):
     value: str
-    description: Optional[str] = None
+    description: str | None = None
 
 
 @router.get("/users")
 def list_users(
-    search: Optional[str] = Query(default=None),
+    search: str | None = Query(default=None),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
     _actor: User = Depends(require_permissions("users:read")),
@@ -113,7 +113,7 @@ def list_permissions(
 
 @router.get("/audit-logs")
 def list_audit_logs(
-    action: Optional[str] = Query(default=None),
+    action: str | None = Query(default=None),
     limit: int = Query(default=100, ge=1, le=500),
     _actor: User = Depends(require_permissions("audit:read")),
     db: Session = Depends(get_db),
@@ -126,18 +126,18 @@ def list_audit_logs(
     return {
         "items": [
             {
-                "id": l.id,
-                "actor_user_id": l.actor_user_id,
-                "actor_email": l.actor_email,
-                "action": l.action,
-                "resource_type": l.resource_type,
-                "resource_id": l.resource_id,
-                "status": l.status,
-                "ip_address": l.ip_address,
-                "details": l.details,
-                "created_at": l.created_at.isoformat(),
+                "id": log.id,
+                "actor_user_id": log.actor_user_id,
+                "actor_email": log.actor_email,
+                "action": log.action,
+                "resource_type": log.resource_type,
+                "resource_id": log.resource_id,
+                "status": log.status,
+                "ip_address": log.ip_address,
+                "details": log.details,
+                "created_at": log.created_at.isoformat(),
             }
-            for l in logs
+            for log in logs
         ]
     }
 

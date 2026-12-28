@@ -1,8 +1,8 @@
 """Dedicated Pandas Financial Analytics Engine."""
 
 from datetime import date
-from typing import Any, Dict, List, Optional
-import numpy as np
+from typing import Any
+
 import pandas as pd
 from sqlalchemy.orm import Session
 
@@ -14,9 +14,9 @@ from app.models.investment import Investment
 def _load_transactions_df(
     db: Session,
     user: User,
-    start_date: Optional[date] = None,
-    end_date: Optional[date] = None,
-    organization_id: Optional[str] = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    organization_id: str | None = None,
 ) -> pd.DataFrame:
     """Load scoped transactions into a cleaned Pandas DataFrame."""
     query = db.query(
@@ -95,11 +95,11 @@ def _period_key(series: pd.Series, granularity: str) -> pd.Series:
 def compute_cash_flow_analytics(
     db: Session,
     user: User,
-    start_date: Optional[date] = None,
-    end_date: Optional[date] = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
     granularity: str = "monthly",
-    organization_id: Optional[str] = None,
-) -> Dict[str, Any]:
+    organization_id: str | None = None,
+) -> dict[str, Any]:
     """Compute cash inflows, outflows, net cash flow, savings rate, and growth rates using Pandas."""
     df = _load_transactions_df(db, user, start_date, end_date, organization_id)
     if df.empty:
@@ -137,7 +137,7 @@ def compute_cash_flow_analytics(
         if col not in grouped.columns:
             grouped[col] = 0.0
 
-    series: List[Dict[str, Any]] = []
+    series: list[dict[str, Any]] = []
     for period, row in grouped.iterrows():
         inc = round(float(row["income"]), 2)
         exp = round(float(row["expense"]), 2)
@@ -178,10 +178,10 @@ def compute_cash_flow_analytics(
 def compute_comprehensive_analytics(
     db: Session,
     user: User,
-    start_date: Optional[date] = None,
-    end_date: Optional[date] = None,
-    organization_id: Optional[str] = None,
-) -> Dict[str, Any]:
+    start_date: date | None = None,
+    end_date: date | None = None,
+    organization_id: str | None = None,
+) -> dict[str, Any]:
     """Run full Pandas financial analytics: trends, MoM/YoY comparisons, category patterns, KPIs."""
     df = _load_transactions_df(db, user, start_date, end_date, organization_id)
 
@@ -319,7 +319,7 @@ def compute_comprehensive_analytics(
             yoy_exp = round(((float(curr_y["expense"]) - float(prev_y["expense"])) / float(prev_y["expense"])) * 100, 2)
 
     # Expense pattern identification (weekday vs weekend + anomaly detection via z-score)
-    expense_patterns: List[Dict[str, Any]] = []
+    expense_patterns: list[dict[str, Any]] = []
     if not exp_df.empty:
         exp_copy = exp_df.copy()
         exp_copy["weekday"] = exp_copy["transaction_date"].dt.day_name()

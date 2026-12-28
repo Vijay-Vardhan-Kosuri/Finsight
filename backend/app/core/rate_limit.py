@@ -1,8 +1,8 @@
 """In-memory sliding-window rate limiter middleware."""
 
-from collections import defaultdict, deque
 import time
-from typing import Deque, Dict
+from collections import defaultdict, deque
+
 from fastapi import Request, status
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -16,7 +16,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     def __init__(self, app, requests_per_minute: int = 240) -> None:
         super().__init__(app)
         self.requests_per_minute = requests_per_minute
-        self._hits: Dict[str, Deque[float]] = defaultdict(deque)
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
 
     async def dispatch(self, request: Request, call_next):
         settings = get_settings()

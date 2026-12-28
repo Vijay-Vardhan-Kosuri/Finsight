@@ -2,9 +2,9 @@
 
 from abc import ABC, abstractmethod
 from collections import defaultdict
-from datetime import date, datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP
-from typing import Dict, List, Optional
+from datetime import UTC, date, datetime
+from decimal import ROUND_HALF_UP, Decimal
+
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import NotFoundError, ValidationError
@@ -29,20 +29,20 @@ class MarketDataProvider(ABC):
         """Return canonical valuation_source identifier."""
 
     @abstractmethod
-    def fetch_price(self, symbol: str, currency: str) -> Optional[Decimal]:
+    def fetch_price(self, symbol: str, currency: str) -> Decimal | None:
         """Return verified unit price if available, or None if not configured."""
 
 
 class ExternalMarketDataInterface(MarketDataProvider):
     """External market feed integration interface (requires configured API key)."""
 
-    def __init__(self, api_key: Optional[str] = None) -> None:
+    def __init__(self, api_key: str | None = None) -> None:
         self.api_key = api_key
 
     def get_source_name(self) -> str:
         return "external_api"
 
-    def fetch_price(self, symbol: str, currency: str) -> Optional[Decimal]:
+    def fetch_price(self, symbol: str, currency: str) -> Decimal | None:
         if not self.api_key:
             return None
         return None
@@ -55,8 +55,8 @@ def _q2(val: Decimal) -> Decimal:
 def to_investment_response(inv: Investment) -> InvestmentResponse:
     """Compute unrealized gain & return percentage from persisted valuation."""
     unrealized = inv.current_valuation - inv.invested_amount
-    if inv.invested_amount > Decimal("0"):
-        unrealized_pct = _q2((unrealized / inv.invested_amount) * Decimal("100"))
+    if inv.invested_amount > Decimal(0):
+        unrealized_pct = _q2((unrealized / inv.invested_amount) * Decimal(100))
     else:
         unrealized_pct = Decimal("0.00")
 
@@ -87,8 +87,8 @@ def to_investment_response(inv: Investment) -> InvestmentResponse:
 
 
 def list_investments(
-    db: Session, user: User, asset_type: Optional[str] = None, organization_id: Optional[str] = None
-) -> List[InvestmentResponse]:
+    db: Session, user: User, asset_type: str | None = None, organization_id: str | None = None
+) -> list[InvestmentResponse]:
     """List investment holdings for a user or organization."""
     query = db.query(Investment).filter(Investment.is_deleted.is_(False))
     if organization_id:
@@ -106,7 +106,7 @@ def create_investment(db: Session, user: User, payload: InvestmentCreate) -> Inv
     unit_price = payload.current_unit_price or payload.average_buy_price
     invested = payload.quantity * payload.average_buy_price
     valuation = payload.quantity * unit_price
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     inv = Investment(
         user_id=user.id,
@@ -183,7 +183,7 @@ def update_investment(
         inv.current_unit_price = payload.current_unit_price
         inv.current_valuation = inv.quantity * payload.current_unit_price
         inv.valuation_source = payload.valuation_source or inv.valuation_source
-        inv.valuation_updated_at = datetime.now(timezone.utc)
+        inv.valuation_updated_at = datetime.now(UTC)
         db.add(
             InvestmentTransaction(
                 investment_id=inv.id,
@@ -226,11 +226,11 @@ def record_investment_trade(
         new_invested = inv.invested_amount + total + payload.fees
         inv.quantity = new_qty
         inv.invested_amount = new_invested
-        inv.average_buy_price = new_invested / new_qty if new_qty > 0 else Decimal("0")
+        inv.average_buy_price = new_invested / new_qty if new_qty > 0 else Decimal(0)
         inv.current_unit_price = payload.unit_price
         inv.current_valuation = new_qty * payload.unit_price
         inv.valuation_source = payload.valuation_source
-        inv.valuation_updated_at = datetime.now(timezone.utc)
+        inv.valuation_updated_at = datetime.now(UTC)
 
     elif payload.action == "sell":
         if payload.quantity > inv.quantity:
@@ -242,11 +242,11 @@ def record_investment_trade(
         realized_pnl = net_proceeds - cost_basis_sold
         inv.realized_gain = inv.realized_gain + realized_pnl
         inv.quantity = inv.quantity - payload.quantity
-        inv.invested_amount = max(Decimal("0"), inv.invested_amount - cost_basis_sold)
+        inv.invested_amount = max(Decimal(0), inv.invested_amount - cost_basis_sold)
         inv.current_unit_price = payload.unit_price
         inv.current_valuation = inv.quantity * payload.unit_price
         inv.valuation_source = payload.valuation_source
-        inv.valuation_updated_at = datetime.now(timezone.utc)
+        inv.valuation_updated_at = datetime.now(UTC)
 
     elif payload.action == "dividend":
         realized_pnl = total - payload.fees
@@ -290,13 +290,13 @@ def delete_investment(db: Session, user: User, investment_id: str) -> None:
         raise NotFoundError("Investment", investment_id)
     verify_resource_access(db, user, inv.user_id, inv.organization_id, require_write=True)
     inv.is_deleted = True
-    inv.deleted_at = datetime.now(timezone.utc)
+    inv.deleted_at = datetime.now(UTC)
     db.commit()
 
 
 def list_investment_transactions(
     db: Session, user: User, investment_id: str
-) -> List[InvestmentTransaction]:
+) -> list[InvestmentTransaction]:
     """Return historical transactions for a given investment."""
     inv = (
         db.query(Investment)
@@ -315,29 +315,29 @@ def list_investment_transactions(
 
 
 def get_portfolio_summary(
-    db: Session, user: User, organization_id: Optional[str] = None
+    db: Session, user: User, organization_id: str | None = None
 ) -> PortfolioSummaryResponse:
     """Aggregate portfolio valuation, realized vs unrealized returns, and asset allocation."""
     holdings = list_investments(db, user, organization_id=organization_id)
-    total_invested = sum((h.invested_amount for h in holdings), Decimal("0"))
-    total_val = sum((h.current_valuation for h in holdings), Decimal("0"))
-    total_unrealized = sum((h.unrealized_gain for h in holdings), Decimal("0"))
-    total_realized = sum((h.realized_gain for h in holdings), Decimal("0"))
+    total_invested = sum((h.invested_amount for h in holdings), Decimal(0))
+    total_val = sum((h.current_valuation for h in holdings), Decimal(0))
+    total_unrealized = sum((h.unrealized_gain for h in holdings), Decimal(0))
+    total_realized = sum((h.realized_gain for h in holdings), Decimal(0))
     overall_pct = (
-        _q2((total_unrealized / total_invested) * Decimal("100"))
+        _q2((total_unrealized / total_invested) * Decimal(100))
         if total_invested > 0
         else Decimal("0.00")
     )
 
-    by_type: Dict[str, Dict[str, Decimal]] = defaultdict(
+    by_type: dict[str, dict[str, Decimal]] = defaultdict(
         lambda: {
-            "invested": Decimal("0"),
-            "valuation": Decimal("0"),
-            "unrealized": Decimal("0"),
-            "realized": Decimal("0"),
+            "invested": Decimal(0),
+            "valuation": Decimal(0),
+            "unrealized": Decimal(0),
+            "realized": Decimal(0),
         }
     )
-    sources_count: Dict[str, int] = defaultdict(int)
+    sources_count: dict[str, int] = defaultdict(int)
     for h in holdings:
         by_type[h.asset_type]["invested"] += h.invested_amount
         by_type[h.asset_type]["valuation"] += h.current_valuation
@@ -348,7 +348,7 @@ def get_portfolio_summary(
     allocation = []
     for asset_type, stats in sorted(by_type.items()):
         pct = (
-            _q2((stats["valuation"] / total_val) * Decimal("100"))
+            _q2((stats["valuation"] / total_val) * Decimal(100))
             if total_val > 0
             else Decimal("0.00")
         )

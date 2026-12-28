@@ -1,6 +1,7 @@
 """Investment tests for asset type recurring_deposits."""
 
 from fastapi.testclient import TestClient
+
 from app.models.auth import User
 from tests.conftest import get_auth_headers
 

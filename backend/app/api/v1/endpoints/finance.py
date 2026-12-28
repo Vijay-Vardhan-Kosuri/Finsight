@@ -1,9 +1,9 @@
 """Financial accounts, organizations, categories, transactions, and recurring endpoints."""
 
+import math
 from datetime import date
 from decimal import Decimal
-import math
-from typing import Optional
+
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
@@ -36,7 +36,7 @@ router = APIRouter(tags=["Transactions & Accounts"])
 
 @router.get("/accounts", response_model=list[FinancialAccountResponse])
 def list_accounts(
-    organization_id: Optional[str] = Query(default=None),
+    organization_id: str | None = Query(default=None),
     current_user: User = Depends(require_permissions("accounts:read")),
     db: Session = Depends(get_db),
 ):
@@ -107,16 +107,16 @@ def create_income_category(
 
 @router.get("/transactions", response_model=TransactionListResponse)
 def list_transactions(
-    transaction_type: Optional[str] = Query(default=None),
-    category: Optional[str] = Query(default=None),
-    payment_method: Optional[str] = Query(default=None),
-    account_id: Optional[str] = Query(default=None),
-    organization_id: Optional[str] = Query(default=None),
-    search: Optional[str] = Query(default=None),
-    start_date: Optional[date] = Query(default=None),
-    end_date: Optional[date] = Query(default=None),
-    min_amount: Optional[Decimal] = Query(default=None),
-    max_amount: Optional[Decimal] = Query(default=None),
+    transaction_type: str | None = Query(default=None),
+    category: str | None = Query(default=None),
+    payment_method: str | None = Query(default=None),
+    account_id: str | None = Query(default=None),
+    organization_id: str | None = Query(default=None),
+    search: str | None = Query(default=None),
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
+    min_amount: Decimal | None = Query(default=None),
+    max_amount: Decimal | None = Query(default=None),
     sort_by: str = Query(default="transaction_date"),
     sort_order: str = Query(default="desc"),
     page: int = Query(default=1, ge=1),
@@ -202,7 +202,7 @@ async def upload_attachment(
 @router.post("/transactions/bulk-import", response_model=BulkImportResult)
 async def bulk_import_csv(
     file: UploadFile = File(...),
-    account_id: Optional[str] = Query(default=None),
+    account_id: str | None = Query(default=None),
     current_user: User = Depends(require_permissions("transactions:write")),
     db: Session = Depends(get_db),
 ):

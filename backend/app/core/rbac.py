@@ -1,15 +1,16 @@
 """Centralized Role-Based Access Control (RBAC) architecture and FastAPI dependencies."""
 
-from typing import Callable, Dict, Iterable, List, Optional, Set
+from collections.abc import Callable
+
+import jwt
 from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-import jwt
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.database import get_db
 from app.core.exceptions import AuthenticationError, AuthorizationError
 from app.core.security import decode_token
-from app.models.auth import Permission, Role, RolePermission, User, UserRole
+from app.models.auth import Role, RolePermission, User, UserRole
 from app.models.organization import OrganizationMembership
 from app.models.system import AuditLog
 
@@ -22,7 +23,7 @@ ROLE_FINANCIAL_MANAGER = "financial_manager"
 ROLE_ANALYST = "analyst"
 ROLE_STANDARD_USER = "standard_user"
 
-ALL_PERMISSIONS: List[Dict[str, str]] = [
+ALL_PERMISSIONS: list[dict[str, str]] = [
     {"code": "users:read", "module": "users", "description": "View user accounts"},
     {"code": "users:write", "module": "users", "description": "Create and update user accounts"},
     {"code": "users:delete", "module": "users", "description": "Deactivate or delete user accounts"},
@@ -51,7 +52,7 @@ ALL_PERMISSIONS: List[Dict[str, str]] = [
     {"code": "reports:export", "module": "reports", "description": "Generate and export CSV/Excel/PDF reports"},
 ]
 
-ROLE_DEFINITIONS: Dict[str, Dict[str, object]] = {
+ROLE_DEFINITIONS: dict[str, dict[str, object]] = {
     ROLE_SUPER_ADMIN: {
         "display_name": "Super Admin",
         "description": "Highest application-level authority across all users, roles, settings, and audit logs.",
@@ -146,7 +147,7 @@ ROLE_DEFINITIONS: Dict[str, Dict[str, object]] = {
 }
 
 
-def get_user_roles_and_permissions(db: Session, user: User) -> tuple[Set[str], Set[str]]:
+def get_user_roles_and_permissions(db: Session, user: User) -> tuple[set[str], set[str]]:
     """Return active role names and permission codes for a user."""
     user_roles = (
         db.query(UserRole)
@@ -159,8 +160,8 @@ def get_user_roles_and_permissions(db: Session, user: User) -> tuple[Set[str], S
         .filter(UserRole.user_id == user.id, Role.is_active.is_(True))
         .all()
     )
-    role_names: Set[str] = set()
-    perm_codes: Set[str] = set()
+    role_names: set[str] = set()
+    perm_codes: set[str] = set()
     for ur in user_roles:
         role_names.add(ur.role.name)
         for rp in ur.role.role_permissions:
@@ -171,13 +172,13 @@ def get_user_roles_and_permissions(db: Session, user: User) -> tuple[Set[str], S
 def record_audit_log(
     db: Session,
     *,
-    actor_user: Optional[User],
+    actor_user: User | None,
     action: str,
     resource_type: str,
-    resource_id: Optional[str] = None,
+    resource_id: str | None = None,
     status: str = "success",
-    ip_address: Optional[str] = None,
-    details: Optional[str] = None,
+    ip_address: str | None = None,
+    details: str | None = None,
 ) -> AuditLog:
     """Persist an immutable audit log entry."""
     entry = AuditLog(
@@ -197,7 +198,7 @@ def record_audit_log(
 
 
 def get_current_user(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
     """Authenticate Bearer JWT access token and return active User."""
@@ -291,7 +292,7 @@ def verify_resource_access(
     db: Session,
     current_user: User,
     resource_user_id: str,
-    resource_org_id: Optional[str] = None,
+    resource_org_id: str | None = None,
     require_write: bool = False,
 ) -> None:
     """Enforce resource ownership or organization-level authorization."""

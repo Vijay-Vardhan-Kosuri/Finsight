@@ -1,8 +1,8 @@
 """Budget and financial goal management service."""
 
-from datetime import date, datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP
-from typing import Dict, List, Optional
+from datetime import UTC, date, datetime
+from decimal import ROUND_HALF_UP, Decimal
+
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -44,25 +44,25 @@ def _compute_budget_status(db: Session, budget: Budget) -> BudgetStatusResponse:
         base_tx_query = base_tx_query.filter(Transaction.organization_id == budget.organization_id)
 
     rows = base_tx_query.group_by(Transaction.category_name).all()
-    spent_by_cat: Dict[str, Decimal] = {
+    spent_by_cat: dict[str, Decimal] = {
         str(cat).lower(): Decimal(str(total)) for cat, total in rows
     }
-    total_spent = sum(spent_by_cat.values(), Decimal("0"))
+    total_spent = sum(spent_by_cat.values(), Decimal(0))
     remaining = budget.total_limit - total_spent
     util_pct = (
-        _q2((total_spent / budget.total_limit) * Decimal("100"))
+        _q2((total_spent / budget.total_limit) * Decimal(100))
         if budget.total_limit > 0
         else Decimal("0.00")
     )
     is_overspent = total_spent > budget.total_limit
     alert_triggered = util_pct >= Decimal(budget.alert_threshold_pct)
 
-    cat_statuses: List[BudgetCategoryStatus] = []
+    cat_statuses: list[BudgetCategoryStatus] = []
     for bc in budget.categories:
-        cat_spent = spent_by_cat.get(bc.category_name.lower(), Decimal("0"))
+        cat_spent = spent_by_cat.get(bc.category_name.lower(), Decimal(0))
         cat_rem = bc.allocated_amount - cat_spent
         cat_util = (
-            _q2((cat_spent / bc.allocated_amount) * Decimal("100"))
+            _q2((cat_spent / bc.allocated_amount) * Decimal(100))
             if bc.allocated_amount > 0
             else Decimal("0.00")
         )
@@ -100,8 +100,8 @@ def _compute_budget_status(db: Session, budget: Budget) -> BudgetStatusResponse:
 
 
 def list_budgets(
-    db: Session, user: User, active_only: bool = False, organization_id: Optional[str] = None
-) -> List[BudgetStatusResponse]:
+    db: Session, user: User, active_only: bool = False, organization_id: str | None = None
+) -> list[BudgetStatusResponse]:
     """List budgets with live utilization calculations."""
     query = db.query(Budget).filter(Budget.is_deleted.is_(False))
     if organization_id:
@@ -215,7 +215,7 @@ def delete_budget(db: Session, user: User, budget_id: str) -> None:
         raise NotFoundError("Budget", budget_id)
     verify_resource_access(db, user, budget.user_id, budget.organization_id, require_write=True)
     budget.is_deleted = True
-    budget.deleted_at = datetime.now(timezone.utc)
+    budget.deleted_at = datetime.now(UTC)
     budget.is_active = False
     db.commit()
 
@@ -224,7 +224,7 @@ def to_goal_response(goal: FinancialGoal) -> FinancialGoalResponse:
     """Compute remaining amount, completion %, and required monthly savings."""
     remaining = max(Decimal("0.00"), goal.target_amount - goal.current_amount)
     pct = (
-        min(Decimal("100.00"), _q2((goal.current_amount / goal.target_amount) * Decimal("100")))
+        min(Decimal("100.00"), _q2((goal.current_amount / goal.target_amount) * Decimal(100)))
         if goal.target_amount > 0
         else Decimal("0.00")
     )
@@ -254,7 +254,7 @@ def to_goal_response(goal: FinancialGoal) -> FinancialGoalResponse:
     )
 
 
-def list_goals(db: Session, user: User, organization_id: Optional[str] = None) -> List[FinancialGoalResponse]:
+def list_goals(db: Session, user: User, organization_id: str | None = None) -> list[FinancialGoalResponse]:
     """List financial goals for a user or organization."""
     query = db.query(FinancialGoal).filter(FinancialGoal.is_deleted.is_(False))
     if organization_id:
@@ -364,7 +364,7 @@ def record_goal_contribution(
     return to_goal_response(goal)
 
 
-def list_goal_contributions(db: Session, user: User, goal_id: str) -> List[GoalContribution]:
+def list_goal_contributions(db: Session, user: User, goal_id: str) -> list[GoalContribution]:
     """List contributions for a financial goal."""
     goal = (
         db.query(FinancialGoal)
@@ -393,5 +393,5 @@ def delete_goal(db: Session, user: User, goal_id: str) -> None:
         raise NotFoundError("Financial goal", goal_id)
     verify_resource_access(db, user, goal.user_id, goal.organization_id, require_write=True)
     goal.is_deleted = True
-    goal.deleted_at = datetime.now(timezone.utc)
+    goal.deleted_at = datetime.now(UTC)
     db.commit()

@@ -1,6 +1,7 @@
 """Domain tests for expense transactions in category Shopping."""
 
 from fastapi.testclient import TestClient
+
 from app.models.auth import User
 from tests.conftest import get_auth_headers
 

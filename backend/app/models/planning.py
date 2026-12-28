@@ -2,8 +2,18 @@
 
 from datetime import date
 from decimal import Decimal
-from typing import List, Optional
-from sqlalchemy import Boolean, Date, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint
+
+from sqlalchemy import (
+    Boolean,
+    Date,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -21,7 +31,7 @@ class Budget(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    organization_id: Mapped[Optional[str]] = mapped_column(
+    organization_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True
     )
     name: Mapped[str] = mapped_column(String(120), nullable=False)
@@ -34,9 +44,9 @@ class Budget(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
     alert_threshold_pct: Mapped[int] = mapped_column(Integer, default=80, nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    categories: Mapped[List["BudgetCategory"]] = relationship(
+    categories: Mapped[list["BudgetCategory"]] = relationship(
         "BudgetCategory", back_populates="budget", cascade="all, delete-orphan"
     )
 
@@ -52,7 +62,7 @@ class BudgetCategory(Base, UUIDMixin, TimestampMixin):
     budget_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("budgets.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    expense_category_id: Mapped[Optional[str]] = mapped_column(
+    expense_category_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("expense_categories.id", ondelete="SET NULL"), nullable=True
     )
     category_name: Mapped[str] = mapped_column(String(80), nullable=False)
@@ -73,7 +83,7 @@ class FinancialGoal(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    organization_id: Mapped[Optional[str]] = mapped_column(
+    organization_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True
     )
     name: Mapped[str] = mapped_column(String(150), nullable=False)
@@ -90,9 +100,9 @@ class FinancialGoal(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
         String(20), default="active", nullable=False
     )  # active, completed, paused, cancelled
     priority: Mapped[str] = mapped_column(String(20), default="medium", nullable=False)
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    contributions: Mapped[List["GoalContribution"]] = relationship(
+    contributions: Mapped[list["GoalContribution"]] = relationship(
         "GoalContribution", back_populates="goal", cascade="all, delete-orphan"
     )
 
@@ -113,6 +123,6 @@ class GoalContribution(Base, UUIDMixin, TimestampMixin):
     )
     amount: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
     contribution_date: Mapped[date] = mapped_column(Date, nullable=False)
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     goal: Mapped["FinancialGoal"] = relationship("FinancialGoal", back_populates="contributions")

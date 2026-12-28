@@ -1,7 +1,7 @@
 """Pydantic schemas for authentication, user profile, sessions, and RBAC."""
 
 from datetime import datetime
-from typing import List, Optional
+
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
@@ -39,7 +39,7 @@ class TokenRefreshRequest(BaseModel):
 
 
 class LogoutRequest(BaseModel):
-    refresh_token: Optional[str] = None
+    refresh_token: str | None = None
     all_sessions: bool = False
 
 
@@ -69,21 +69,21 @@ class ChangePasswordRequest(BaseModel):
 
 
 class ProfileUpdateRequest(BaseModel):
-    full_name: Optional[str] = Field(default=None, min_length=2, max_length=150)
-    preferred_currency: Optional[str] = Field(default=None, min_length=3, max_length=3)
-    timezone: Optional[str] = Field(default=None, max_length=64)
-    phone: Optional[str] = Field(default=None, max_length=30)
-    job_title: Optional[str] = Field(default=None, max_length=100)
+    full_name: str | None = Field(default=None, min_length=2, max_length=150)
+    preferred_currency: str | None = Field(default=None, min_length=3, max_length=3)
+    timezone: str | None = Field(default=None, max_length=64)
+    phone: str | None = Field(default=None, max_length=30)
+    job_title: str | None = Field(default=None, max_length=100)
 
 
 class RoleSummary(BaseModel):
     id: str
     name: str
     display_name: str
-    description: Optional[str] = None
+    description: str | None = None
     is_system: bool
     is_active: bool
-    permissions: List[str] = []
+    permissions: list[str] = []
 
     model_config = {"from_attributes": True}
 
@@ -96,11 +96,11 @@ class UserResponse(BaseModel):
     is_verified: bool
     preferred_currency: str
     timezone: str
-    phone: Optional[str] = None
-    job_title: Optional[str] = None
-    roles: List[str] = []
-    permissions: List[str] = []
-    last_login_at: Optional[datetime] = None
+    phone: str | None = None
+    job_title: str | None = None
+    roles: list[str] = []
+    permissions: list[str] = []
+    last_login_at: datetime | None = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
@@ -117,8 +117,8 @@ class AuthTokenResponse(BaseModel):
 class SessionResponse(BaseModel):
     id: str
     session_id: str
-    user_agent: Optional[str] = None
-    ip_address: Optional[str] = None
+    user_agent: str | None = None
+    ip_address: str | None = None
     expires_at: datetime
     is_revoked: bool
     created_at: datetime
@@ -130,37 +130,37 @@ class AdminCreateUserRequest(BaseModel):
     email: EmailStr
     full_name: str = Field(..., min_length=2, max_length=150)
     password: str = Field(..., min_length=8, max_length=128)
-    roles: List[str] = Field(default=["standard_user"])
+    roles: list[str] = Field(default=["standard_user"])
     preferred_currency: str = Field(default="USD", min_length=3, max_length=3)
     is_verified: bool = True
 
 
 class AdminUpdateUserRequest(BaseModel):
-    full_name: Optional[str] = Field(default=None, min_length=2, max_length=150)
-    is_active: Optional[bool] = None
-    is_verified: Optional[bool] = None
-    preferred_currency: Optional[str] = Field(default=None, min_length=3, max_length=3)
-    roles: Optional[List[str]] = None
+    full_name: str | None = Field(default=None, min_length=2, max_length=150)
+    is_active: bool | None = None
+    is_verified: bool | None = None
+    preferred_currency: str | None = Field(default=None, min_length=3, max_length=3)
+    roles: list[str] | None = None
 
 
 class RoleCreateRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=64, pattern="^[a-z][a-z0-9_]*$")
     display_name: str = Field(..., min_length=2, max_length=100)
-    description: Optional[str] = None
-    permission_codes: List[str] = []
+    description: str | None = None
+    permission_codes: list[str] = []
 
 
 class RoleUpdateRequest(BaseModel):
-    display_name: Optional[str] = Field(default=None, min_length=2, max_length=100)
-    description: Optional[str] = None
-    is_active: Optional[bool] = None
-    permission_codes: Optional[List[str]] = None
+    display_name: str | None = Field(default=None, min_length=2, max_length=100)
+    description: str | None = None
+    is_active: bool | None = None
+    permission_codes: list[str] | None = None
 
 
 class PermissionResponse(BaseModel):
     id: str
     code: str
     module: str
-    description: Optional[str] = None
+    description: str | None = None
 
     model_config = {"from_attributes": True}

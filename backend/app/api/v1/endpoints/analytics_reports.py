@@ -1,17 +1,19 @@
 """Dashboard, Cash Flow, Pandas Analytics, Reports, Notifications, and Demo Seed endpoints."""
 
-from datetime import date, datetime, timezone
-from typing import Optional
+from datetime import UTC, date, datetime
+
 from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.analytics.anomalies import detect_expense_anomalies
-from app.analytics.engine import compute_cash_flow_analytics, compute_comprehensive_analytics
+from app.analytics.engine import (
+    compute_cash_flow_analytics,
+    compute_comprehensive_analytics,
+)
 from app.analytics.forecasting import forecast_cash_flow
 from app.analytics.ratios import compute_financial_ratios
-from app.services.reconciliation_service import reconcile_user_accounts
 from app.core.database import get_db
 from app.core.rbac import get_current_user, require_permissions
 from app.models.auth import User
@@ -19,6 +21,7 @@ from app.models.system import Notification
 from app.reports import generator
 from app.seeds.demo_data import seed_demo_data_for_user
 from app.services.dashboard_service import get_dashboard_summary
+from app.services.reconciliation_service import reconcile_user_accounts
 
 router = APIRouter(tags=["Analytics, Dashboard & Reports"])
 
@@ -28,17 +31,17 @@ class ReportGenerateRequest(BaseModel):
     export_format: str
     start_date: date
     end_date: date
-    title: Optional[str] = None
-    organization_id: Optional[str] = None
+    title: str | None = None
+    organization_id: str | None = None
 
 
 @router.get("/dashboard")
 def dashboard(
-    start_date: Optional[date] = Query(default=None),
-    end_date: Optional[date] = Query(default=None),
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
     view: str = Query(default="monthly", pattern="^(monthly|quarterly|yearly)$"),
-    currency: Optional[str] = Query(default=None),
-    organization_id: Optional[str] = Query(default=None),
+    currency: str | None = Query(default=None),
+    organization_id: str | None = Query(default=None),
     current_user: User = Depends(require_permissions("analytics:read")),
     db: Session = Depends(get_db),
 ):
@@ -56,10 +59,10 @@ def dashboard(
 
 @router.get("/cash-flow")
 def cash_flow(
-    start_date: Optional[date] = Query(default=None),
-    end_date: Optional[date] = Query(default=None),
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
     granularity: str = Query(default="monthly", pattern="^(monthly|quarterly|yearly)$"),
-    organization_id: Optional[str] = Query(default=None),
+    organization_id: str | None = Query(default=None),
     current_user: User = Depends(require_permissions("analytics:read")),
     db: Session = Depends(get_db),
 ):
@@ -76,9 +79,9 @@ def cash_flow(
 
 @router.get("/analytics")
 def comprehensive_analytics(
-    start_date: Optional[date] = Query(default=None),
-    end_date: Optional[date] = Query(default=None),
-    organization_id: Optional[str] = Query(default=None),
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
+    organization_id: str | None = Query(default=None),
     current_user: User = Depends(require_permissions("analytics:read")),
     db: Session = Depends(get_db),
 ):
@@ -95,7 +98,7 @@ def comprehensive_analytics(
 @router.get("/analytics/forecast")
 def analytics_forecast(
     months_ahead: int = Query(default=3, ge=1, le=24),
-    organization_id: Optional[str] = Query(default=None),
+    organization_id: str | None = Query(default=None),
     current_user: User = Depends(require_permissions("analytics:read")),
     db: Session = Depends(get_db),
 ):
@@ -106,7 +109,7 @@ def analytics_forecast(
 @router.get("/analytics/anomalies")
 def analytics_anomalies(
     z_threshold: float = Query(default=2.0, ge=1.0, le=5.0),
-    organization_id: Optional[str] = Query(default=None),
+    organization_id: str | None = Query(default=None),
     current_user: User = Depends(require_permissions("analytics:read")),
     db: Session = Depends(get_db),
 ):
@@ -250,7 +253,7 @@ def mark_notification_read(
     )
     if notif:
         notif.is_read = True
-        notif.read_at = datetime.now(timezone.utc)
+        notif.read_at = datetime.now(UTC)
         db.commit()
     return {"status": "ok"}
 
@@ -262,7 +265,7 @@ def mark_all_notifications_read(
 ):
     db.query(Notification).filter(
         Notification.user_id == current_user.id, Notification.is_read.is_(False)
-    ).update({"is_read": True, "read_at": datetime.now(timezone.utc)})
+    ).update({"is_read": True, "read_at": datetime.now(UTC)})
     db.commit()
     return {"status": "ok"}
 

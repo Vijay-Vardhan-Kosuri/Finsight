@@ -1,6 +1,7 @@
 """Tests for financial accounts CRUD, balance synchronization, and reconciliation."""
 
 from fastapi.testclient import TestClient
+
 from app.models.auth import User
 from tests.conftest import get_auth_headers
 

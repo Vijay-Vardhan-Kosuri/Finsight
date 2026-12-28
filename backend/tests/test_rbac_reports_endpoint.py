@@ -1,6 +1,7 @@
 """RBAC matrix enforcement tests for /api/v1/reports."""
 
 from fastapi.testclient import TestClient
+
 from app.models.auth import User
 from tests.conftest import get_auth_headers
 

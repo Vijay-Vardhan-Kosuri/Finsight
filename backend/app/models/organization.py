@@ -1,6 +1,6 @@
 """Organization and membership models for multi-account/business isolation."""
 
-from typing import List, Optional
+
 from sqlalchemy import Boolean, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -15,17 +15,17 @@ class Organization(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
 
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     slug: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
-    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
     default_currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
     owner_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
-    memberships: Mapped[List["OrganizationMembership"]] = relationship(
+    memberships: Mapped[list["OrganizationMembership"]] = relationship(
         "OrganizationMembership", back_populates="organization", cascade="all, delete-orphan"
     )
-    financial_accounts: Mapped[List["FinancialAccount"]] = relationship(
+    financial_accounts: Mapped[list["FinancialAccount"]] = relationship(
         "FinancialAccount", back_populates="organization"
     )
 

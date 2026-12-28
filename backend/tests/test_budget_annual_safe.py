@@ -1,6 +1,7 @@
 """Budget utilization and alert tests (test_budget_annual_safe.py)."""
 
 from fastapi.testclient import TestClient
+
 from app.models.auth import User
 from tests.conftest import get_auth_headers
 

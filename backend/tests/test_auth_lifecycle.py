@@ -1,6 +1,7 @@
 """Tests for password reset, change password, email verification, and session revocation."""
 
 from fastapi.testclient import TestClient
+
 from app.models.auth import User
 from tests.conftest import get_auth_headers
 

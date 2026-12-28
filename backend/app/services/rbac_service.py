@@ -1,9 +1,14 @@
 """RBAC user, role, and permission management service."""
 
-from typing import List, Optional
+
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import AuthorizationError, ConflictError, NotFoundError, ValidationError
+from app.core.exceptions import (
+    AuthorizationError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
 from app.core.rbac import (
     ROLE_SUPER_ADMIN,
     get_user_roles_and_permissions,
@@ -22,7 +27,7 @@ from app.schemas.auth import (
 from app.services.auth_service import build_user_response
 
 
-def list_users(db: Session, search: Optional[str] = None, skip: int = 0, limit: int = 50) -> tuple[List[UserResponse], int]:
+def list_users(db: Session, search: str | None = None, skip: int = 0, limit: int = 50) -> tuple[list[UserResponse], int]:
     """List users with optional search filter and pagination."""
     query = db.query(User).filter(User.is_deleted.is_(False))
     if search:
@@ -119,10 +124,10 @@ def admin_update_user(
     return build_user_response(db, target)
 
 
-def list_roles(db: Session) -> List[RoleSummary]:
+def list_roles(db: Session) -> list[RoleSummary]:
     """List all roles with their assigned permission codes."""
     roles = db.query(Role).order_by(Role.name.asc()).all()
-    result: List[RoleSummary] = []
+    result: list[RoleSummary] = []
     for role in roles:
         perm_codes = sorted(rp.permission.code for rp in role.role_permissions)
         result.append(

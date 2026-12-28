@@ -1,6 +1,6 @@
 """Investment portfolio management endpoints."""
 
-from typing import Optional
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
@@ -22,8 +22,8 @@ router = APIRouter(prefix="/investments", tags=["Investments"])
 
 @router.get("", response_model=list[InvestmentResponse])
 def list_investments(
-    asset_type: Optional[str] = Query(default=None),
-    organization_id: Optional[str] = Query(default=None),
+    asset_type: str | None = Query(default=None),
+    organization_id: str | None = Query(default=None),
     current_user: User = Depends(require_permissions("investments:read")),
     db: Session = Depends(get_db),
 ):
@@ -34,7 +34,7 @@ def list_investments(
 
 @router.get("/summary", response_model=PortfolioSummaryResponse)
 def portfolio_summary(
-    organization_id: Optional[str] = Query(default=None),
+    organization_id: str | None = Query(default=None),
     current_user: User = Depends(require_permissions("investments:read")),
     db: Session = Depends(get_db),
 ):

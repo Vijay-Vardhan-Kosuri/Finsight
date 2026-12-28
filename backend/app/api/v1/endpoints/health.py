@@ -1,6 +1,7 @@
 """Health check and system status endpoints."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -27,7 +28,7 @@ def health_check(db: Session = Depends(get_db)):
         "service": settings.APP_NAME,
         "version": settings.APP_VERSION,
         "database": "connected" if db_ok else "disconnected",
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
     }
 
 
@@ -43,5 +44,5 @@ def detailed_health(
         "environment": settings.APP_ENV,
         "database_backend": "sqlite" if settings.is_sqlite else "postgresql",
         "total_users": user_count,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
     }

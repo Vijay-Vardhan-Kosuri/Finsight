@@ -1,6 +1,6 @@
 """Budgets and financial goals endpoints."""
 
-from typing import Optional
+
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
@@ -25,7 +25,7 @@ router = APIRouter(tags=["Budgets & Goals"])
 @router.get("/budgets", response_model=list[BudgetStatusResponse])
 def list_budgets(
     active_only: bool = Query(default=False),
-    organization_id: Optional[str] = Query(default=None),
+    organization_id: str | None = Query(default=None),
     current_user: User = Depends(require_permissions("budgets:read")),
     db: Session = Depends(get_db),
 ):
@@ -64,7 +64,7 @@ def delete_budget(
 
 @router.get("/goals", response_model=list[FinancialGoalResponse])
 def list_goals(
-    organization_id: Optional[str] = Query(default=None),
+    organization_id: str | None = Query(default=None),
     current_user: User = Depends(require_permissions("goals:read")),
     db: Session = Depends(get_db),
 ):

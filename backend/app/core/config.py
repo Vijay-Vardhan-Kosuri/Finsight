@@ -1,7 +1,7 @@
 """Application configuration using Pydantic Settings."""
 
 from functools import lru_cache
-from typing import List
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -45,12 +45,12 @@ class Settings(BaseSettings):
     SUPPORTED_CURRENCIES: str = "USD,EUR,GBP,INR,CAD,AUD,JPY"
 
     @property
-    def cors_origins_list(self) -> List[str]:
+    def cors_origins_list(self) -> list[str]:
         """Return parsed list of allowed CORS origins."""
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
     @property
-    def supported_currencies_list(self) -> List[str]:
+    def supported_currencies_list(self) -> list[str]:
         """Return parsed list of supported ISO 4217 currency codes."""
         return [c.strip().upper() for c in self.SUPPORTED_CURRENCIES.split(",") if c.strip()]
 
@@ -60,7 +60,7 @@ class Settings(BaseSettings):
         return self.DATABASE_URL.startswith("sqlite")
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     """Return cached application settings instance."""
     return Settings()

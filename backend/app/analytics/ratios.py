@@ -1,7 +1,5 @@
 """Financial health ratios calculator (liquidity, savings, investment allocation, debt-to-asset)."""
 
-from decimal import Decimal
-from typing import Dict
 from sqlalchemy.orm import Session
 
 from app.models.auth import User
@@ -9,7 +7,7 @@ from app.models.finance import FinancialAccount, Transaction
 from app.models.investment import Investment
 
 
-def compute_financial_ratios(db: Session, user: User) -> Dict[str, float]:
+def compute_financial_ratios(db: Session, user: User) -> dict[str, float]:
     """Compute personal/business financial health ratios from persisted records."""
     accounts = (
         db.query(FinancialAccount)

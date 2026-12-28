@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import List, Optional
+
 from sqlalchemy import Date, DateTime, ForeignKey, Index, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,14 +21,14 @@ class Investment(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    organization_id: Mapped[Optional[str]] = mapped_column(
+    organization_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True, index=True
     )
-    account_id: Mapped[Optional[str]] = mapped_column(
+    account_id: Mapped[str | None] = mapped_column(
         String(36), ForeignKey("financial_accounts.id", ondelete="SET NULL"), nullable=True
     )
     name: Mapped[str] = mapped_column(String(150), nullable=False)
-    symbol: Mapped[Optional[str]] = mapped_column(String(30), nullable=True, index=True)
+    symbol: Mapped[str | None] = mapped_column(String(30), nullable=True, index=True)
     asset_type: Mapped[str] = mapped_column(
         String(40), nullable=False, index=True
     )  # stocks, mutual_funds, etfs, fixed_deposits, recurring_deposits, bonds, gold, other
@@ -54,15 +54,15 @@ class Investment(Base, UUIDMixin, TimestampMixin, SoftDeleteMixin):
     valuation_source: Mapped[str] = mapped_column(
         String(30), default="manual", nullable=False
     )  # manual, imported, external_api
-    valuation_updated_at: Mapped[Optional[datetime]] = mapped_column(
+    valuation_updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    purchase_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
-    maturity_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
-    interest_rate: Mapped[Optional[Decimal]] = mapped_column(Numeric(7, 4), nullable=True)
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    purchase_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    maturity_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    interest_rate: Mapped[Decimal | None] = mapped_column(Numeric(7, 4), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    transactions: Mapped[List["InvestmentTransaction"]] = relationship(
+    transactions: Mapped[list["InvestmentTransaction"]] = relationship(
         "InvestmentTransaction", back_populates="investment", cascade="all, delete-orphan"
     )
 
@@ -101,6 +101,6 @@ class InvestmentTransaction(Base, UUIDMixin, TimestampMixin):
     )
     transaction_date: Mapped[date] = mapped_column(Date, nullable=False)
     valuation_source: Mapped[str] = mapped_column(String(30), default="manual", nullable=False)
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     investment: Mapped["Investment"] = relationship("Investment", back_populates="transactions")

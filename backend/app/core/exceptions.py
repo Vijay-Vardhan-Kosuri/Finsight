@@ -1,6 +1,7 @@
 """Custom domain exceptions and centralized FastAPI error handlers."""
 
-from typing import Any, Dict, Optional
+from typing import Any
+
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -14,7 +15,7 @@ class FinSightException(Exception):
         message: str,
         status_code: int = status.HTTP_400_BAD_REQUEST,
         code: str = "BAD_REQUEST",
-        details: Optional[Dict[str, Any]] = None,
+        details: dict[str, Any] | None = None,
     ) -> None:
         self.message = message
         self.status_code = status_code
@@ -49,7 +50,7 @@ class ConflictError(FinSightException):
 
 
 class ValidationError(FinSightException):
-    def __init__(self, message: str = "Validation error", details: Optional[Dict[str, Any]] = None) -> None:
+    def __init__(self, message: str = "Validation error", details: dict[str, Any] | None = None) -> None:
         super().__init__(
             message=message,
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
