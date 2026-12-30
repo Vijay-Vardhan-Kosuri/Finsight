@@ -293,16 +293,29 @@ def _create_or_get_pr(repo: str, token: str, pr: PRSpec, base: str, insecure: bo
 def _merge_pr(repo: str, token: str, pr_number: int, commit_title: str, no_wait: bool, insecure: bool = False) -> None:
     if not no_wait:
         time.sleep(5)
-    _gh_api(
-        "PUT",
-        f"/repos/{repo}/pulls/{pr_number}/merge",
-        token,
-        payload={
-            "commit_title": commit_title,
-            "merge_method": "merge",
-        },
-        insecure=insecure,
-    )
+    for attempt in range(1, 6):
+        try:
+            _gh_api(
+                "PUT",
+                f"/repos/{repo}/pulls/{pr_number}/merge",
+                token,
+                payload={
+                    "commit_title": commit_title,
+                    "merge_method": "merge",
+                },
+                insecure=insecure,
+            )
+            return
+        except RuntimeError as exc:
+            msg = str(exc)
+            if "failed (405)" in msg or "failed (409)" in msg:
+                pr_info = _gh_api("GET", f"/repos/{repo}/pulls/{pr_number}", token, insecure=insecure)
+                if pr_info.get("merged"):
+                    return
+                if attempt < 5:
+                    time.sleep(2 * attempt)
+                    continue
+            raise
 
 
 def process_pr(
